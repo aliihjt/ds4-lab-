@@ -5,6 +5,10 @@ import {
 import { padSvg, updatePad } from './pad-svg.js';
 import { Ds4Hid, hidSupported } from './hid.js';
 import { initDesigner } from './designer.js';
+import { NativeDs4, nativeAvailable, nativeShareFile, nativeShareText } from './native.js';
+
+// Public address, used for share links (also from inside the iPhone app).
+const SITE_URL = 'https://aliihjt.github.io/ds4-lab-/';
 
 const $ = (id) => document.getElementById(id);
 
@@ -50,6 +54,21 @@ function download(name, blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
+// Give a file to the user: iPhone app share sheet, Web Share, or a normal download.
+async function shareFile(name, blob) {
+  if (nativeAvailable()) return nativeShareFile(name, blob);
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      return;
+    } catch (e) {
+      if (e?.name === 'AbortError') return;
+    }
+  }
+  download(name, blob);
+}
+
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
@@ -87,7 +106,7 @@ let source = null; // 'gamepad' | 'hid' | null
 let gamepadName = '';
 let gamepadIndex = null;
 
-const hid = new Ds4Hid();
+const hid = nativeAvailable() ? new NativeDs4() : new Ds4Hid();
 let hidState = null;
 let hidStamp = 0;
 
@@ -352,7 +371,7 @@ function updateRumbleCard() {
   const note = $('rumble-note');
   const btns = $('rumble-buttons');
   if (source === 'hid') {
-    note.textContent = 'Connected through the Light tab — use Rumble there for full control.';
+    note.textContent = hid.native ? 'Tap to test both motors. More on the Light tab.' : 'Connected through the Light tab — use Rumble there for full control.';
     btns.hidden = false;
   } else if (source === 'gamepad') {
     const ok = !!lastGp?.vibrationActuator;
@@ -509,7 +528,9 @@ $('pd-delete').addEventListener('click', () => {
 });
 $('pd-share').addEventListener('click', async () => {
   syncEditor();
-  const url = `${location.origin}${location.pathname}#p=${encodeProfile(editing.profile)}`;
+  const base = location.protocol === 'https:' ? location.origin + location.pathname : SITE_URL;
+  const url = `${base}#p=${encodeProfile(editing.profile)}`;
+  if (nativeAvailable()) return nativeShareText(url);
   if (navigator.share) {
     try {
       await navigator.share({ title: `DS4 Lab profile: ${editing.profile.name}`, url });
@@ -524,7 +545,7 @@ $('pd-export').addEventListener('click', () => {
   syncEditor();
   const { id, ...data } = editing.profile;
   const name = (data.name.replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '') || 'profile') + '.ds4profile.json';
-  download(name, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  shareFile(name, new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
 });
 $('import-profile').addEventListener('click', () => $('import-file').click());
 $('import-file').addEventListener('change', async (e) => {
@@ -613,8 +634,13 @@ $('rumble-stop').addEventListener('click', () => {
 function setHidUi() {
   const on = hid.connected;
   $('hid-status').textContent = on ? hid.label : 'Not connected';
-  $('hid-sub').textContent = on ? (hid.bluetooth ? 'Bluetooth' : 'USB cable') : 'USB cable or Bluetooth';
-  $('hid-connect').textContent = on ? 'Disconnect' : 'Connect';
+  if (hid.native) {
+    $('hid-sub').textContent = on ? 'Connected to iPhone' : 'Connect it in iPhone Settings › Bluetooth';
+    $('hid-connect').hidden = true;
+  } else {
+    $('hid-sub').textContent = on ? (hid.bluetooth ? 'Bluetooth' : 'USB cable') : 'USB cable or Bluetooth';
+    $('hid-connect').textContent = on ? 'Disconnect' : 'Connect';
+  }
   $('design-to-light').hidden = !on;
   for (const el of $('hid-ui').querySelectorAll('.card:not(:first-child) input, .card:not(:first-child) button')) el.disabled = !on;
   if (!on) {
@@ -630,7 +656,7 @@ hid.onChange = () => {
   updateRumbleCard();
 };
 
-if (!hidSupported()) {
+if (!hidSupported() && !hid.native) {
   $('hid-missing').hidden = false;
   $('hid-ui').hidden = true;
 } else {
@@ -688,7 +714,7 @@ for (const b of document.querySelectorAll('[data-copy]')) {
 }
 
 // ---------- designer ----------
-initDesigner({ store, toast, download, sendLight: (hex) => { setLightColor(hex); toast('Light colour sent'); } });
+initDesigner({ store, toast, shareFile, sendLight: (hex) => { setLightColor(hex); toast('Light colour sent'); } });
 
 // ---------- start ----------
 renderProfiles();

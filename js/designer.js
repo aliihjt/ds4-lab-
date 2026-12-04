@@ -59,7 +59,7 @@ function applyVars(el, d) {
   for (const [k, v] of Object.entries(sym)) el.style.setProperty(`--sym-${k}`, v);
 }
 
-export function initDesigner({ store, toast, download, sendLight }) {
+export function initDesigner({ store, toast, shareFile, sendLight }) {
   const $ = (id) => document.getElementById(id);
   let design = { ...THEMES[0].d, ...(store.get('design', null) || {}) };
   let part = 'shell';
@@ -177,16 +177,7 @@ export function initDesigner({ store, toast, download, sendLight }) {
     try {
       const name = $('design-name').value.trim() || 'DS4 design';
       const blob = await renderImage(svg, name);
-      const file = new File([blob], `${name.replace(/[^\w-]+/g, '-')}.png`, { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: name });
-          return;
-        } catch (e) {
-          if (e?.name === 'AbortError') return;
-        }
-      }
-      download(file.name, blob);
+      await shareFile(`${name.replace(/[^\w-]+/g, '-') || 'design'}.png`, blob);
     } catch {
       toast('Could not make the image');
     }

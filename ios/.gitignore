@@ -1,0 +1,4 @@
+web/
+build/
+*.xcodeproj/
+DS4Lab/Info.plist

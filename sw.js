@@ -1,8 +1,8 @@
 // Offline support: serve the app from cache, refresh the cache in the background.
-const CACHE = 'ds4lab-v1';
+const CACHE = 'ds4lab-v2';
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest',
-  'js/app.js', 'js/ds4.js', 'js/hid.js', 'js/pad-svg.js', 'js/designer.js',
+  'js/app.js', 'js/ds4.js', 'js/hid.js', 'js/native.js', 'js/pad-svg.js', 'js/designer.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 self.addEventListener('install', (e) => {
