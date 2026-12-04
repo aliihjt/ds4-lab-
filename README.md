@@ -2,7 +2,7 @@
 
 Test and customize a PS4 controller (DUALSHOCK 4) in the browser. Made for **iPhone**, also works on computers.
 
-**Open it:** https://aliihjt.github.io/ds4-lab/
+**Open it:** https://aliihjt.github.io/ds4-lab-/
 
 ## Features
 
