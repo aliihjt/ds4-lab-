@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DS4 Lab</title>
+  <meta name="description" content="Test and customize a PS4 controller in your browser: tester, stick drift check, button profiles for iPhone games, light bar, rumble and a colour designer.">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="DS4 Lab">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1 id="page-title">Test</h1>
+    <div class="conn" id="conn" aria-live="polite"><span class="dot"></span><span id="conn-text">No controller</span></div>
+  </header>
+
+  <main>
+    <!-- ================= TEST ================= -->
+    <section class="view" id="view-test" data-title="Test">
+      <div class="card hint" id="test-hint">
+        <strong>Press any button on the controller.</strong>
+        <span>The browser only sees the controller after a button press.</span>
+        <details>
+          <summary>How to connect to iPhone</summary>
+          <ol>
+            <li>On the controller, hold <b>PS</b> + <b>Share</b> until the light bar flashes fast.</li>
+            <li>On iPhone: <b>Settings › Bluetooth</b>, tap <b>DUALSHOCK 4 Wireless Controller</b>.</li>
+            <li>Come back here and press a button. ✅ Done when the top says “Connected”.</li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="card pad-card">
+        <div id="test-pad"></div>
+        <div class="trig-values"><span>L2 <b id="l2-val">0%</b></span><span>R2 <b id="r2-val">0%</b></span></div>
+      </div>
+
+      <h2>Sticks</h2>
+      <div class="card">
+        <div class="sticks">
+          <figure>
+            <canvas id="stick-left" width="240" height="240" aria-label="Left stick position"></canvas>
+            <figcaption>Left <span id="left-val" class="mono">0.00, 0.00</span></figcaption>
+          </figure>
+          <figure>
+            <canvas id="stick-right" width="240" height="240" aria-label="Right stick position"></canvas>
+            <figcaption>Right <span id="right-val" class="mono">0.00, 0.00</span></figcaption>
+          </figure>
+        </div>
+        <label class="row slider">
+          <span>Dead zone</span>
+          <input type="range" id="deadzone" min="0" max="40" value="5">
+          <b id="deadzone-val" class="mono">5%</b>
+        </label>
+        <div class="btn-row">
+          <button class="btn-tinted" id="drift-btn">Drift check</button>
+          <button class="btn-tinted" id="circle-btn">Circle test</button>
+        </div>
+        <p class="result" id="stick-result" role="status"></p>
+      </div>
+
+      <h2>All buttons</h2>
+      <div class="card"><div class="chips" id="button-chips"></div></div>
+
+      <h2>Vibration</h2>
+      <div class="card" id="rumble-card">
+        <p class="muted" id="rumble-note">Connect the controller to see if this browser can vibrate it.</p>
+        <div class="btn-row" id="rumble-buttons" hidden>
+          <button class="btn-tinted" data-rumble="soft">Soft</button>
+          <button class="btn-tinted" data-rumble="strong">Strong</button>
+          <button class="btn-tinted" data-rumble="pulse">Pulse</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PROFILES ================= -->
+    <section class="view" id="view-profiles" data-title="Profiles" hidden>
+      <div class="card hint">
+        <strong>Profiles for your games</strong>
+        <span>Make a button layout here, test it, then follow the steps to put it in iPhone Settings, so it works in your games.</span>
+      </div>
+      <div class="btn-row">
+        <button class="btn-filled" id="new-profile">New profile</button>
+        <button class="btn-tinted" id="import-profile">Import file</button>
+        <input type="file" id="import-file" accept="application/json,.json" hidden>
+      </div>
+      <div class="list" id="profile-list"></div>
+      <h2>Ready-made</h2>
+      <div class="list" id="preset-list"></div>
+    </section>
+
+    <!-- ================= LIGHT & RUMBLE ================= -->
+    <section class="view" id="view-light" data-title="Light" hidden>
+      <div class="card hint" id="hid-missing" hidden>
+        <strong>Needs a computer</strong>
+        <span>Changing the light bar, rumble, battery, touchpad and motion need <b>Chrome, Edge or Chromium on a computer</b> (Windows or Fedora). iPhone Safari and Android can't send these commands to the controller.</span>
+        <details>
+          <summary>Fedora: one-time permission step</summary>
+          <p>Run this in Terminal, then unplug and plug the controller back in:</p>
+          <pre class="code" id="udev-cmd">echo 'KERNEL=="hidraw*", ATTRS{idVendor}=="054c", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/70-ds4-lab.rules
+sudo udevadm control --reload &amp;&amp; sudo udevadm trigger</pre>
+          <button class="btn-tinted small" data-copy="udev-cmd">Copy</button>
+        </details>
+      </div>
+
+      <div id="hid-ui">
+        <div class="card">
+          <div class="row spread">
+            <div>
+              <strong id="hid-status">Not connected</strong>
+              <div class="muted" id="hid-sub">USB cable or Bluetooth</div>
+            </div>
+            <button class="btn-filled" id="hid-connect">Connect</button>
+          </div>
+        </div>
+
+        <h2>Light bar</h2>
+        <div class="card">
+          <div class="swatches" id="light-swatches"></div>
+          <label class="row"><span>Custom colour</span><input type="color" id="light-color" value="#0a84ff"></label>
+          <label class="row slider"><span>Brightness</span><input type="range" id="light-bright" min="0" max="100" value="100"><b class="mono" id="light-bright-val">100%</b></label>
+          <label class="row"><span>Flash</span><span class="switch"><input type="checkbox" id="light-flash"><i></i></span></label>
+        </div>
+
+        <h2>Rumble</h2>
+        <div class="card">
+          <label class="row slider"><span>Strong (left)</span><input type="range" id="rumble-strong" min="0" max="255" value="0"><b class="mono" id="rumble-strong-val">0</b></label>
+          <label class="row slider"><span>Light (right)</span><input type="range" id="rumble-weak" min="0" max="255" value="0"><b class="mono" id="rumble-weak-val">0</b></label>
+          <div class="btn-row">
+            <button class="btn-tinted" data-pattern="tap">Tap</button>
+            <button class="btn-tinted" data-pattern="heartbeat">Heartbeat</button>
+            <button class="btn-tinted" data-pattern="engine">Engine</button>
+            <button class="btn-gray" id="rumble-stop">Stop</button>
+          </div>
+        </div>
+
+        <h2>Battery, touchpad, motion</h2>
+        <div class="card extras">
+          <div class="row spread"><span>Battery</span><b id="bat-val">—</b></div>
+          <div class="touch-area" id="touch-area" aria-label="Touchpad"><span class="muted">Touch the touchpad</span></div>
+          <div class="motion">
+            <div class="level" aria-label="Tilt"><div class="bubble" id="bubble"></div></div>
+            <div class="gyro">
+              <div class="row"><span>Gyro X</span><meter id="gyro-x" min="-1" max="1" value="0"></meter></div>
+              <div class="row"><span>Gyro Y</span><meter id="gyro-y" min="-1" max="1" value="0"></meter></div>
+              <div class="row"><span>Gyro Z</span><meter id="gyro-z" min="-1" max="1" value="0"></meter></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= DESIGN ================= -->
+    <section class="view" id="view-design" data-title="Design" hidden>
+      <div class="card pad-card design">
+        <div id="design-pad"></div>
+      </div>
+      <div class="seg" id="part-tabs" role="tablist" aria-label="Part to colour"></div>
+      <div class="card">
+        <div class="swatches" id="design-swatches"></div>
+        <label class="row"><span>Custom colour</span><input type="color" id="design-color"></label>
+        <label class="row" id="sym-row"><span>Symbol colours</span>
+          <select id="sym-style"><option value="classic">Classic colours</option><option value="mono">Same as text</option><option value="white">White</option></select>
+        </label>
+      </div>
+      <h2>Themes</h2>
+      <div class="themes" id="themes"></div>
+      <h2>Save</h2>
+      <div class="card">
+        <label class="row"><span>Name</span><input type="text" id="design-name" maxlength="30" placeholder="My controller"></label>
+        <div class="btn-row">
+          <button class="btn-filled" id="design-save">Save design</button>
+          <button class="btn-tinted" id="design-image">Save image</button>
+          <button class="btn-tinted" id="design-to-light" hidden>Send light colour</button>
+        </div>
+      </div>
+      <div class="list" id="design-list"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <button data-view="test" aria-current="page"><svg viewBox="0 0 24 24"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.9 4a2.7 2.7 0 0 1-4.6 1.2L14 16h-4l-2.4 2.2A2.7 2.7 0 0 1 3 17l-.9-4A5 5 0 0 1 7 7Zm0 3v1.5H5.5V13H7v1.5h1.5V13H10v-1.5H8.5V10Zm9.5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm-2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/></svg>Test</button>
+    <button data-view="profiles"><svg viewBox="0 0 24 24"><path d="M4 5h16v3H4zm0 5.5h16v3H4zM4 16h10v3H4z"/></svg>Profiles</button>
+    <button data-view="light"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 4 12.7V17a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1v-2.3A7 7 0 0 1 12 2Zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1Z"/></svg>Light</button>
+    <button data-view="design"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.7-1.7H16a5 5 0 0 0 5-5C21 6.4 17 3 12 3Zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg>Design</button>
+  </nav>
+
+  <!-- Profile editor -->
+  <dialog id="profile-dialog" aria-labelledby="pd-title">
+    <form method="dialog" class="sheet">
+      <div class="sheet-head">
+        <button value="cancel" class="link">Cancel</button>
+        <h3 id="pd-title">Profile</h3>
+        <button value="save" class="link bold" id="pd-save">Save</button>
+      </div>
+      <div class="sheet-body">
+        <div class="card">
+          <label class="row"><span>Name</span><input type="text" id="pd-name" maxlength="40"></label>
+          <label class="row"><span>Game</span><input type="text" id="pd-app" maxlength="40" placeholder="All games"></label>
+          <label class="row"><span>Swap sticks</span><span class="switch"><input type="checkbox" id="pd-swap"><i></i></span></label>
+        </div>
+        <h2>When I press… the game gets…</h2>
+        <div class="card map" id="pd-map"></div>
+        <h2>Try it</h2>
+        <div class="card"><p class="live" id="pd-live" aria-live="polite">Press buttons on the controller.</p></div>
+        <h2>Use it in games on iPhone</h2>
+        <div class="card"><ol class="steps" id="pd-steps"></ol></div>
+        <div class="btn-row">
+          <button type="button" class="btn-tinted" id="pd-share">Share link</button>
+          <button type="button" class="btn-tinted" id="pd-export">Export file</button>
+          <button type="button" class="btn-red" id="pd-delete">Delete</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
