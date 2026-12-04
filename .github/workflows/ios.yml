@@ -25,12 +25,15 @@ jobs:
       - name: Build (unsigned — Impactor/SideStore signs it with your Apple ID)
         working-directory: ios
         run: |
-          set -o pipefail
+          status=0
           xcodebuild -project DS4Lab.xcodeproj -target DS4Lab -configuration Release \
             -sdk iphoneos SYMROOT="$PWD/build" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build \
-            | grep -E "error:|warning: .*\.swift|BUILD (SUCCEEDED|FAILED)|\*\*" || true
-          test -d build/Release-iphoneos/DS4Lab.app
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 || status=$?
+          grep -E "error:|warning: .*\.swift|BUILD (SUCCEEDED|FAILED)" build.log || true
+          if [ "$status" -ne 0 ]; then tail -40 build.log; exit "$status"; fi
+          # The app program and Info.plist must be inside the app.
+          test -f build/Release-iphoneos/DS4Lab.app/DS4Lab
+          test -f build/Release-iphoneos/DS4Lab.app/Info.plist
       - name: Pack the .ipa
         run: |
           mkdir -p Payload

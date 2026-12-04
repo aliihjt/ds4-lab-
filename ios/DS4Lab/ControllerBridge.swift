@@ -112,7 +112,9 @@ final class ControllerBridge: NSObject, WKScriptMessageHandler, WKUIDelegate {
 
         var touches: [[String: Any]] = []
         if let ds = ds {
-            for (i, pad) in [ds.touchpadPrimary, ds.touchpadSecondary].enumerated() {
+            let pads: [GCControllerDirectionPad?] = [ds.touchpadPrimary, ds.touchpadSecondary]
+            for (i, maybePad) in pads.enumerated() {
+                guard let pad = maybePad else { continue }
                 let x = pad.xAxis.value
                 let y = pad.yAxis.value
                 if x == 0 && y == 0 { continue } // no finger
