@@ -4,6 +4,8 @@ Test and customize a PS4 controller (DUALSHOCK 4) in the browser. Made for **iPh
 
 **Open it:** https://aliihjt.github.io/ds4-lab-/
 
+![DS4 Lab: the controller test, button profiles and the colour designer](docs/ds4-lab-strip.png)
+
 ## Features
 
 | Tab | What it does | Works on |
