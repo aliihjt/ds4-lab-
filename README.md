@@ -4,7 +4,7 @@ Test and customize a PS4 controller (DUALSHOCK 4) in the browser. Made for **iPh
 
 **Open it:** https://aliihjt.github.io/ds4-lab-/
 
-<a href="https://www.buymeacoffee.com/4liihjt"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="45"></a>
+<a href="https://nowpayments.io/donation/aliihjt"><img src="https://img.shields.io/badge/Donate_with-crypto-F7931A?style=for-the-badge&logo=bitcoin&logoColor=white" alt="Donate with crypto" height="35"></a>
 
 ![DS4 Lab: the controller test, button profiles and the colour designer](docs/ds4-lab-strip.png)
 
